@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Análisis de Red - UPEA</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="stile.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏢 Sistema de Análisis de Red de Servidores</h1>
+            <h2>Universidad Pública de El Alto - Ingeniería de Sistemas</h2>
+            <p>DFS • BFS • Algoritmo de Kruskal • Algoritmo de Prim</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h3>📊 Información del Grafo</h3>
+                <p><strong>Nodos:</strong> A, B, C, D, E, F, G</p>
+                <button class="btn" onclick="mostrarGrafo()">🔄 Mostrar Grafo</button>
+            </div>
+
+            <div class="card">
+                <h3>🔍 DFS</h3>
+                <button class="btn" onclick="ejecutarDFS()">▶ Ejecutar DFS</button>
+                <pre id="dfsResultado">Esperando ejecución...</pre>
+            </div>
+
+            <div class="card">
+                <h3>📏 BFS</h3>
+                <button class="btn" onclick="ejecutarBFS()">▶ Ejecutar BFS</button>
+                <pre id="bfsResultado">Esperando ejecución...</pre>
+            </div>
+
+            <div class="card">
+                <h3>🌳 Kruskal</h3>
+                <button class="btn" onclick="ejecutarKruskal()">▶ Ejecutar Kruskal</button>
+                <pre id="kruskalResultado">Esperando ejecución...</pre>
+            </div>
+        </div>
+
+        <div class="comparison">
+            <h3>⚖ Comparación MST</h3>
+            <button class="btn" onclick="compararAlgoritmos()">🔄 Comparar Kruskal vs Prim</button>
+            <div class="comparison-grid">
+                <pre id="kruskalComparison">Esperando...</pre>
+                <pre id="primComparison">Esperando...</pre>
+            </div>
+        </div>
+
+        <div class="graph-container">
+            <h3>📈 Visualización del Grafo</h3>
+            <div id="networkGraph"></div>
+        </div>
+    </div>
+
+    <script>
+        // Datos del grafo
+        const grafo = {
+            nodos: ['A','B','C','D','E','F','G'],
+            aristas: [
+                { origen: 'A', destino: 'B', peso: 4 },
+                { origen: 'A', destino: 'C', peso: 3 },
+                { origen: 'B', destino: 'C', peso: 1 },
+                { origen: 'B', destino: 'D', peso: 2 },
+                { origen: 'C', destino: 'D', peso: 4 },
+                { origen: 'C', destino: 'E', peso: 5 },
+                { origen: 'D', destino: 'E', peso: 1 },
+                { origen: 'D', destino: 'F', peso: 6 },
+                { origen: 'E', destino: 'F', peso: 2 },
+                { origen: 'E', destino: 'G', peso: 3 },
+                { origen: 'F', destino: 'G', peso: 4 }
+            ]
+        };
+
+        // DFS
+        function dfs(inicio, objetivo=null){
+            const ady={}; grafo.nodos.forEach(n=>ady[n]=[]);
+            grafo.aristas.forEach(a=>{
+                ady[a.origen].push(a.destino);
+                ady[a.destino].push(a.origen);
+            });
+            const visit=new Set(), rec=[], stack=[inicio];
+            while(stack.length){
+                const nodo=stack.pop();
+                if(!visit.has(nodo)){
+                    visit.add(nodo); rec.push(nodo);
+                    if(nodo===objetivo) return {recorrido:rec,existeCamino:true};
+                    ady[nodo].sort().reverse().forEach(v=>{
+                        if(!visit.has(v)) stack.push(v);
+                    });
+                }
+            }
+            return {recorrido:rec, existeCamino: objetivo?visit.has(objetivo):false};
+        }
+
+        // BFS
+        function bfs(inicio, objetivo){
+            const ady={}; grafo.nodos.forEach(n=>ady[n]=[]);
+            grafo.aristas.forEach(a=>{
+                ady[a.origen].push(a.destino);
+                ady[a.destino].push(a.origen);
+            });
+            const cola=[[inicio,[inicio],0]], visit=new Set();
+            while(cola.length){
+                const [nodo, ruta, dist]=cola.shift();
+                if(!visit.has(nodo)){
+                    visit.add(nodo);
+                    if(nodo===objetivo) return {rutaEncontrada:ruta, saltos:dist};
+                    ady[nodo].forEach(v=>{
+                        if(!visit.has(v)) cola.push([v,[...ruta,v],dist+1]);
+                    });
+                }
+            }
+            return {rutaEncontrada:null, saltos:null};
+        }
+
+        // Kruskal
+        function kruskal(){
+            const aris=[...grafo.aristas].sort((a,b)=>a.peso-b.peso);
+            const padre={}, rango={};
+            grafo.nodos.forEach(n=>{padre[n]=n;rango[n]=0;});
+            function find(x){return padre[x]===x?x:(padre[x]=find(padre[x]));}
+            function union(a,b){
+                let ra=find(a), rb=find(b);
+                if(ra!==rb){padre[rb]=ra;return true;}return false;
+            }
+            const mst=[]; let cost=0;
+            for(const a of aris) if(union(a.origen,a.destino)){mst.push(a);cost+=a.peso;}
+            return {mst,costoTotal:cost};
+        }
+
+        // Prim
+        function prim(){
+            const ady={}, pesos={};
+            grafo.nodos.forEach(n=>ady[n]=[]);
+            grafo.aristas.forEach(a=>{
+                ady[a.origen].push(a.destino);
+                ady[a.destino].push(a.origen);
+                pesos[`${a.origen}-${a.destino}`]=a.peso;
+                pesos[`${a.destino}-${a.origen}`]=a.peso;
+            });
+            const visit=new Set(), mst=[], heap=[];
+            let costo=0, start=grafo.nodos[0];
+            visit.add(start);
+            ady[start].forEach(v=>heap.push({peso:pesos[`${start}-${v}`],origen:start,destino:v}));
+            while(heap.length && visit.size<grafo.nodos.length){
+                heap.sort((a,b)=>a.peso-b.peso);
+                const e=heap.shift();
+                if(!visit.has(e.destino)){
+                    visit.add(e.destino); mst.push(e); costo+=e.peso;
+                    ady[e.destino].forEach(v=>{
+                        if(!visit.has(v)) heap.push({peso:pesos[`${e.destino}-${v}`],origen:e.destino,destino:v});
+                    });
+                }
+            }
+            return {mst,costoTotal:costo};
+        }
+
+        // Funciones UI
+        function ejecutarDFS(){
+            const r=dfs('A','G');
+            document.getElementById('dfsResultado').textContent=
+                `📋 Recorrido DFS: ${r.recorrido.join(' → ')}\n✅ Camino A-G: ${r.existeCamino?'SÍ':'NO'}`;
+        }
+        function ejecutarBFS(){
+            const r=bfs('A','G');
+            document.getElementById('bfsResultado').textContent=
+                `📏 Distancia A→G: ${r.saltos} saltos\n🛣 Ruta: ${r.rutaEncontrada?r.rutaEncontrada.join(' → '):'No encontrada'}`;
+        }
+        function ejecutarKruskal(){
+            const r=kruskal();
+            let out="🌳 MST Kruskal:\n";
+            r.mst.forEach(a=>out+=`${a.origen}-${a.destino} (${a.peso})\n`);
+            out+=`💰 Costo total: ${r.costoTotal}`;
+            document.getElementById('kruskalResultado').textContent=out;
+        }
+        function compararAlgoritmos(){
+            const k=kruskal(), p=prim();
+            let o1="Kruskal:\n"; k.mst.forEach(a=>o1+=`${a.origen}-${a.destino} (${a.peso})\n`);o1+=`Costo=${k.costoTotal}`;
+            let o2="Prim:\n"; p.mst.forEach(a=>o2+=`${a.origen}-${a.destino} (${a.peso})\n`);o2+=`Costo=${p.costoTotal}`;
+            document.getElementById('kruskalComparison').textContent=o1;
+            document.getElementById('primComparison').textContent=o2;
+        }
+
+        // Dibujo D3
+        function mostrarGrafo(){
+            d3.select("#networkGraph").html("");
+            const w=600,h=400,svg=d3.select("#networkGraph").append("svg").attr("width",w).attr("height",h);
+            const pos={}; const r=150,cx=w/2,cy=h/2;
+            grafo.nodos.forEach((n,i)=>{
+                const ang=2*Math.PI*i/grafo.nodos.length;
+                pos[n]={x:cx+r*Math.cos(ang), y:cy+r*Math.sin(ang)};
+            });
+            svg.selectAll("line").data(grafo.aristas).enter().append("line")
+                .attr("x1",d=>pos[d.origen].x).attr("y1",d=>pos[d.origen].y)
+                .attr("x2",d=>pos[d.destino].x).attr("y2",d=>pos[d.destino].y)
+                .attr("stroke","#999");
+            svg.selectAll("circle").data(grafo.nodos).enter().append("circle")
+                .attr("cx",d=>pos[d].x).attr("cy",d=>pos[d].y).attr("r",20).attr("fill","#3498db");
+            svg.selectAll("text").data(grafo.nodos).enter().append("text")
+                .attr("x",d=>pos[d].x).attr("y",d=>pos[d].y).attr("dy",".3em").attr("text-anchor","middle")
+                .attr("fill","white").text(d=>d);
+        }
+
+        window.onload=mostrarGrafo;
+    </script>
+</body>
+</html>
